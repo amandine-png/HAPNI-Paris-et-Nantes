@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Rapport de performance — HAPNI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --linen:#EDEBE5;
+    --beige:#F4F2EF;
+    --haze:#DBE4EA;
+    --haze-2:#c9d7e2;
+    --pulse:#3568F6;
+    --pulse-dark:#2952d1;
+    --pulse-soft:rgba(53,104,246,.08);
+    --darkblue:#0B355F;
+    --amber:#D98A3D;
+    --amber-soft:rgba(217,138,61,.12);
+    --green:#1F7A4D;
+    --black:#111011;
+    --white:#FFFFFF;
+    --gray:#6b7480;
+    --line:#e6e1d5;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Inter',-apple-system,sans-serif;
+    background:var(--linen);
+    color:var(--black);
+    background-image:
+      radial-gradient(circle at 100% 0%, rgba(53,104,246,.07), transparent 42%),
+      radial-gradient(circle at 0% 30%, rgba(11,53,95,.05), transparent 40%);
+    background-attachment:fixed;
+  }
+  .wrap{max-width:1040px;margin:0 auto;padding:40px 24px 80px;}
+  h1,h2,h3{font-family:'Crimson Pro',Georgia,serif;font-weight:600;}
+
+  header{
+    position:relative;
+    background:linear-gradient(135deg,var(--pulse) 0%,var(--pulse-dark) 100%);
+    color:#fff;
+    border-radius:22px;
+    padding:44px 44px 40px;
+    margin-bottom:30px;
+    overflow:hidden;
+    box-shadow:0 12px 30px -12px rgba(37,73,180,.45);
+  }
+  header .wire{position:absolute;top:0;right:0;width:62%;height:100%;opacity:.32;pointer-events:none;}
+  header h1{margin:6px 0 9px;font-size:34px;color:#fff;position:relative;z-index:1;letter-spacing:-.01em;}
+  header p{margin:0;color:rgba(255,255,255,.85);font-size:15px;font-family:'Inter',sans-serif;position:relative;z-index:1;}
+  .badge{
+    display:inline-block;background:rgba(255,255,255,.16);
+    border:1px solid rgba(255,255,255,.28);
+    padding:7px 16px;border-radius:999px;font-size:12.5px;margin-top:18px;
+    position:relative;z-index:1;font-family:'Inter',sans-serif;font-weight:600;letter-spacing:.01em;
+  }
+
+  section{
+    position:relative;
+    background:var(--white);border:1px solid var(--line);border-radius:20px;
+    padding:32px 34px 30px;margin-bottom:24px;
+    box-shadow:0 4px 18px -8px rgba(11,53,95,.10);
+  }
+  section::before{
+    content:"";position:absolute;top:0;left:26px;right:26px;height:3px;border-radius:0 0 4px 4px;
+    background:linear-gradient(90deg,var(--pulse),var(--pulse-soft));
+  }
+  section.highlight::before{background:linear-gradient(90deg,var(--amber),var(--amber-soft));}
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;flex-wrap:wrap;gap:10px;}
+  section h2{
+    font-size:20px;margin:0;color:var(--darkblue);
+    display:flex;align-items:center;gap:11px;
+  }
+  .icn{
+    width:32px;height:32px;border-radius:10px;background:var(--pulse-soft);
+    display:flex;align-items:center;justify-content:center;flex:0 0 32px;
+  }
+  .icn svg{stroke:var(--pulse);}
+  .icn.amber{background:var(--amber-soft);}
+  .icn.amber svg{stroke:var(--amber);}
+  .pill{
+    font-size:11px;font-weight:600;color:var(--pulse-dark);background:var(--pulse-soft);
+    padding:4px 11px;border-radius:999px;font-family:'Inter',sans-serif;white-space:nowrap;
+  }
+  .pill.amber{color:#8a5a20;background:var(--amber-soft);}
+  section .sub{color:var(--gray);font-size:12.5px;margin:6px 0 20px;font-family:'Inter',sans-serif;line-height:1.6;}
+
+  .tbl-wrap{border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(11,53,95,.04);}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;font-family:'Inter',sans-serif;font-variant-numeric:tabular-nums;}
+  thead th{
+    color:#fff;background:var(--darkblue);font-weight:600;font-size:10.5px;
+    text-transform:uppercase;letter-spacing:.07em;padding:13px 16px;text-align:right;
+  }
+  thead th:first-child{text-align:left;}
+  th.total,thead th.total{background:var(--pulse-dark);}
+  td{padding:12.5px 16px;text-align:right;border-bottom:1px solid var(--line);color:var(--black);}
+  td:first-child{text-align:left;color:var(--darkblue);font-weight:600;}
+  td .pct{color:var(--gray);font-weight:500;font-size:12px;}
+  tbody tr:nth-child(even){background:var(--beige);}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover td{background:var(--pulse-soft);}
+  td.total{font-weight:700;color:var(--darkblue);background:var(--haze)!important;}
+  tbody tr:hover td.total{background:var(--haze-2)!important;}
+  tr.subtle td{color:var(--gray);font-style:italic;font-size:12.5px;}
+  tr.subtle td:first-child{color:var(--gray);font-weight:500;}
+  tr.subtle td.total{color:var(--gray);font-weight:500;background:var(--beige)!important;}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:4px;}
+  .kpi-card{
+    position:relative;border:1px solid var(--line);border-radius:16px;padding:20px 18px;text-align:center;
+    background:linear-gradient(160deg,var(--beige),var(--white));
+  }
+  .kpi-card::before{
+    content:"";position:absolute;top:0;left:18px;right:18px;height:3px;border-radius:0 0 4px 4px;
+    background:var(--pulse);
+  }
+  .kpi-card .label{font-size:11.5px;color:var(--gray);margin-bottom:12px;line-height:1.4;min-height:32px;font-family:'Inter',sans-serif;font-weight:500;}
+  .kpi-card .value{font-family:'Crimson Pro',serif;font-size:30px;font-weight:700;color:var(--darkblue);line-height:1;}
+  .kpi-card .value.small{font-size:24px;}
+  .kpi-card .value.green{color:var(--green);}
+  .kpi-card .foot{font-size:10.5px;color:var(--gray);margin-top:9px;font-family:'Inter',sans-serif;padding-top:9px;border-top:1px dashed var(--line);}
+
+  .repartition-card{
+    border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    box-shadow:0 1px 2px rgba(11,53,95,.04);
+    background:linear-gradient(160deg,var(--beige),var(--white));
+    padding:28px 30px;
+  }
+  .repartition-grid{display:flex;align-items:center;gap:38px;flex-wrap:wrap;}
+  .donut-wrap{flex:0 0 208px;display:flex;justify-content:center;}
+  .donut{
+    width:208px;height:208px;border-radius:50%;position:relative;
+    box-shadow:0 10px 26px -12px rgba(11,53,95,.35), inset 0 0 0 1px rgba(255,255,255,.4);
+  }
+  .donut-hole{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:126px;height:126px;background:var(--white);border-radius:50%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    box-shadow:inset 0 0 0 1px var(--line), 0 2px 6px rgba(11,53,95,.06);
+  }
+  .donut-total{font-family:'Crimson Pro',serif;font-size:24px;font-weight:700;color:var(--darkblue);line-height:1;}
+  .donut-label{font-size:10px;color:var(--gray);text-transform:uppercase;letter-spacing:.06em;margin-top:5px;font-family:'Inter',sans-serif;}
+
+  .legend-list{flex:1;min-width:290px;display:flex;flex-direction:column;}
+  .legend-row{display:flex;align-items:center;gap:11px;padding:8.5px 6px;border-bottom:1px solid var(--line);border-radius:8px;}
+  .legend-row:last-child{border-bottom:none;}
+  .legend-row:hover{background:rgba(255,255,255,.7);}
+  .dot{width:11px;height:11px;border-radius:3px;flex:0 0 11px;box-shadow:0 0 0 3px rgba(255,255,255,.5) inset;}
+  .legend-label{flex:1;font-size:13px;font-weight:600;color:var(--darkblue);}
+  .legend-count{flex:0 0 50px;text-align:right;font-size:13px;font-weight:600;color:var(--black);font-variant-numeric:tabular-nums;}
+  .legend-pct{flex:0 0 60px;text-align:right;font-size:12px;font-weight:700;color:var(--white);font-variant-numeric:tabular-nums;background:var(--darkblue);border-radius:999px;padding:2px 9px;margin-left:4px;}
+  @media (max-width:760px){
+    .repartition-grid{flex-direction:column;}
+    .legend-list{width:100%;}
+  }
+
+  .svi-flow{display:flex;align-items:stretch;gap:14px;margin-bottom:6px;flex-wrap:wrap;}
+  .svi-block{flex:1;min-width:200px;background:var(--beige);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:left;}
+  .svi-block .l{font-weight:700;color:var(--pulse-dark);font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;font-family:'Inter',sans-serif;}
+  .svi-block h4{font-family:'Crimson Pro',serif;font-weight:600;font-size:17px;color:var(--darkblue);margin:0 0 8px;}
+  .svi-block p{font-size:12.5px;color:var(--gray);font-family:'Inter',sans-serif;line-height:1.6;margin:0;}
+
+  .bars-list{display:flex;flex-direction:column;gap:13px;margin:6px 0 4px;}
+  .bar-item{display:grid;grid-template-columns:230px 1fr 56px;align-items:center;gap:14px;}
+  .bar-item .bl{font-size:12.5px;color:var(--darkblue);font-weight:600;text-align:right;}
+  .bar-track{height:16px;border-radius:999px;background:var(--haze);overflow:hidden;}
+  .bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--pulse),var(--pulse-dark));}
+  .bar-fill.amber{background:linear-gradient(90deg,var(--amber),#b96f26);}
+  .bar-item .bv{font-size:13px;font-weight:700;color:var(--darkblue);text-align:right;font-variant-numeric:tabular-nums;}
+  @media (max-width:760px){
+    .bar-item{grid-template-columns:140px 1fr 46px;}
+    .bar-item .bl{font-size:11.5px;}
+  }
+
+  .mockup{
+    border:1px solid var(--line);border-radius:14px;background:var(--beige);padding:18px 20px;margin-top:6px;
+  }
+  .mockup .mh{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--darkblue);font-size:13px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line);}
+  .mockup p{font-size:12.5px;color:var(--black);font-family:'Inter',sans-serif;line-height:1.6;margin:0 0 10px;}
+  .two-col{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;}
+  .two-col > div{flex:1;min-width:280px;}
+  .reco-block{flex:1;min-width:230px;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:left;}
+  .reco-block .rel{font-size:11.5px;font-weight:600;color:var(--pulse-dark);margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;}
+  .reco-block h4{font-family:'Crimson Pro',serif;font-weight:600;font-size:17px;color:var(--darkblue);margin:0 0 8px;}
+  .reco-block p{font-size:12.5px;color:var(--gray);font-family:'Inter',sans-serif;line-height:1.6;margin:0;}
+
+  /* TABS */
+  .tabs{display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap;}
+  .tab-btn{
+    flex:1;min-width:180px;padding:16px 20px;border-radius:16px;border:1px solid var(--line);
+    background:var(--white);cursor:pointer;text-align:left;font-family:'Inter',sans-serif;
+    transition:all .15s ease;box-shadow:0 2px 8px -4px rgba(11,53,95,.08);
+  }
+  .tab-btn:hover{border-color:var(--pulse);box-shadow:0 4px 14px -6px rgba(53,104,246,.35);}
+  .tab-btn .tb-name{font-family:'Crimson Pro',serif;font-weight:700;font-size:18px;color:var(--darkblue);display:block;}
+  .tab-btn .tb-sub{font-size:11.5px;color:var(--gray);margin-top:4px;display:block;}
+  .tab-btn.active{background:linear-gradient(135deg,var(--pulse) 0%,var(--pulse-dark) 100%);border-color:var(--pulse-dark);}
+  .tab-btn.active .tb-name,.tab-btn.active .tb-sub{color:#fff;}
+
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  footer{text-align:center;color:var(--gray);font-size:11.5px;margin-top:36px;font-family:'Inter',sans-serif;}
+
+  @media (max-width:760px){
+    .kpi-grid{grid-template-columns:repeat(2,1fr);}
+    .svi-flow{flex-direction:column;}
+    table{font-size:12px;}
+    th,td{padding:9px 10px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <svg class="wire" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg" fill="none">
+      <path d="M40 0 C 90 90, 10 120, 60 150" stroke="#fff" stroke-width="1.2"/>
+      <path d="M200 20 C 320 40, 260 160, 400 190" stroke="#fff" stroke-width="1.2"/>
+      <path d="M180 130 C 120 190, 260 230, 340 130" stroke="#fff" stroke-width="1.2"/>
+      <ellipse cx="330" cy="60" rx="70" ry="18" stroke="#fff" stroke-width="1" transform="rotate(-18 330 60)"/>
+    </svg>
+    <h1>Rapport de performance</h1>
+    <p>HAPNI — Vue consolidée des 3 centres — Juin → Août 2026</p>
+    <span class="badge">3 665 appels traités · 78 RDV pris en autonomie · Juin-Août 2026</span>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('consolide', this)">
+      <span class="tb-name">Vue consolidée</span>
+      <span class="tb-sub">3 centres · 3 665 appels traités</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('nantes', this)">
+      <span class="tb-name">Nantes</span>
+      <span class="tb-sub">777 appels traités</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('clinique', this)">
+      <span class="tb-name">Clinique du Sommeil de Paris</span>
+      <span class="tb-sub">2 775 appels traités</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('institut', this)">
+      <span class="tb-name">Institut du Sommeil de Paris</span>
+      <span class="tb-sub">113 appels traités</span>
+    </button>
+  </div>
+
+  <!-- ============ PANEL VUE CONSOLIDEE ============ -->
+  <div class="panel active" id="panel-consolide">
+
+  <!-- 1. INDICATEURS CLES -->
+  <section>
+    <div class="section-head">
+      <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span>Indicateurs clés</h2>
+      <span class="pill">Juin - Août 2026</span>
+    </div>
+    <p class="sub">Vue d'ensemble consolidée sur les 3 centres HAPNI, sur les trois mois analysés</p>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="label">Taux d'automatisation<br>(sans humain, sans transfert, sans tâche)</div>
+        <div class="value">55,2%</div>
+        <div class="foot">Sur 3 665 appels traités</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">CSAT patients<br>(note sur 5)</div>
+        <div class="value green">4,11</div>
+        <div class="foot">271 répondants sur la période</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Nombre d'appels traités</div>
+        <div class="value">3 665</div>
+        <div class="foot">Juin - Août 2026</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Demandes de rendez-vous</div>
+        <div class="value small">626</div>
+        <div class="foot">17,1% des appels traités</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">RDV pris en autonomie par Vocca</div>
+        <div class="value small">78</div>
+        <div class="foot">12,5% des demandes</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Tâches créées</div>
+        <div class="value small">1 128</div>
+        <div class="foot">Cumul sur la période</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Appels transférés</div>
+        <div class="value small">514</div>
+        <div class="foot">14,0% des appels traités</div>
+      </div>
+    </div>
+    <p class="sub" style="margin-top:16px;margin-bottom:0;"><strong>Le taux d'automatisation progresse nettement entre juin (50,5%) et juillet-août (59,7% puis 60,0%). Le CSAT reste stable autour de 4,1 sur les trois mois.</strong></p>
+  </section>
+
+  <!-- 2. CONFIGURATION ACTUELLE -->
+  <section>
+    <div class="section-head">
+      <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>Configuration actuelle</h2>
+    </div>
+    <p class="sub">Paramétrage des motifs de prise en charge, stable sur les trois mois analysés, cumul des 3 centres</p>
+    <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Indicateur</th><th class="total">Valeur</th></tr></thead>
+      <tbody>
+        <tr><td>Nombre de motifs configurés</td><td class="total">52</td></tr>
+        <tr><td>Ouverts à l'autonomie Vocca</td><td class="total">8 <span class="pct">(15,4%)</span></td></tr>
+        <tr><td>Fermés → création de tâche</td><td class="total">24 <span class="pct">(46,2%)</span></td></tr>
+        <tr><td>Transférés secrétariat</td><td class="total">0 <span class="pct">(0,0%)</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="sub" style="margin-top:14px;margin-bottom:0;">Sur les 52 motifs configurés au total sur les 3 centres, seuls 8 (15,4%) sont ouverts à l'autonomie Vocca, contre 24 (46,2%) fermés en création de tâche. Le reste des motifs n'est pas encore couvert par l'une de ces trois catégories de traitement — c'est le principal levier de progression du taux d'automatisation global.</p>
+  </section>
+
+  <!-- 3. EVOLUTION MENSUELLE -->
+  <section>
+    <div class="section-head">
+      <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Évolution mensuelle</h2>
+      <span class="pill">Vue globale · Juin / Juillet / Août</span>
+    </div>
+    <p class="sub">Comparaison des indicateurs clés sur les trois mois, sur l'ensemble des 3 centres</p>
+    <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Indicateur</th><th>Juin 2026</th><th>Juillet 2026</th><th>Août 2026</th><th class="total">Total</th></tr></thead>
+      <tbody>
+        <tr><td>Appels traités</td><td>1 806</td><td>1 441</td><td>418</td><td class="total">3 665</td></tr>
+        <tr><td>Demandes de rendez-vous</td><td>321</td><td>237</td><td>68</td><td class="total">626</td></tr>
+        <tr><td>Taux d'automatisation</td><td>50,5%</td><td>59,7%</td><td>60,0%</td><td class="total">55,2%</td></tr>
+        <tr><td>RDV pris en autonomie</td><td>46</td><td>22</td><td>10</td><td class="total">78</td></tr>
+        <tr><td>RDV hors horaire d'ouverture</td><td>28</td><td>8</td><td>3</td><td class="total">39</td></tr>
+        <tr><td>Tâches créées</td><td>572</td><td>441</td><td>115</td><td class="total">1 128</td></tr>
+        <tr><td>Appels transférés</td><td>322</td><td>140</td><td>52</td><td class="total">514</td></tr>
+        <tr class="subtle"><td>CSAT patients (note sur 5)</td><td>4,16</td><td>4,03</td><td>4,13</td><td class="total">4,11</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <!-- 4. REPARTITION DES APPELS -->
+  <section>
+    <div class="section-head">
+      <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>Répartition des appels</h2>
+    </div>
+    <p class="sub">Motifs d'appel sur l'ensemble des 3 665 appels traités (juin-août, 3 centres)</p>
+    <div class="repartition-card">
+      <div class="repartition-grid">
+        <div class="donut-wrap">
+          <div class="donut" style="background:conic-gradient(from 0deg,
+              #D98A3D 0% 30.6%,
+              #5B8AC7 30.6% 57.4%,
+              #3568F6 57.4% 74.5%,
+              #B23A48 74.5% 81.4%,
+              #0B355F 81.4% 86.3%,
+              #8E6FB3 86.3% 90.7%,
+              #6b7480 90.7% 94.1%,
+              #3F9C7B 94.1% 97.3%,
+              #C9A227 97.3% 100%,
+              #2AA9B8 100% 100%);">
+            <div class="donut-hole">
+              <div class="donut-total">3 665</div>
+              <div class="donut-label">appels</div>
+            </div>
+          </div>
+        </div>
+        <div class="legend-list">
+          <div class="legend-row">
+            <span class="dot" style="background:#D98A3D"></span>
+            <span class="legend-label">Demande d'information spécifique</span>
+            <span class="legend-count">1 120</span>
+            <span class="legend-pct">30,6%</span>
+          </div>
+          <div class="legend-row">
+            <span class="dot" style="background:#5B8AC7"></span>
+            <span class="legend-label">Demande d'information générale</span>
+            <span class="legend-count">982</span>
+            <span class="legend-pct">26,8%</span>
+          </div>
+          <div class="legend-row">
+            <span class="dot" style="background:#3568F6"></span>
+            <span class="legend-label">Prise de rendez-vous</span>
+            <span class="legend-count">626</span>
+            <span class="legend-pct">17,1%</span>
+          </div>
+          <div class="legend-row">
+            <span class="dot" style="background:#B23A48"></span>
+            <span class="legend-label">Déplacement de RDV</span>
+            <span class="legend-count">252</span>
+            <span class="legend-pct">6,9%</span>
+          </div>
+          <div class="legend-row">
+            <span class="dot" style="background:#0B355F"></span>
+            <span class="legend-label">Annulation de RDV</span>
+            <span class="legend-count">180</span>
+            <span class="legend-pct">4,9%</span>
+          </div>
+          <div class="legend-row">
+            <span class="dot" style="background:#8E6FB3"></span>
+            <span class="legend-label">Mise en relation secrétariat</span>
+            <span class="legend-count">160</span>
+            <span class="legend-pct">4,4%</span>
+          </div>
+          <div class="legend-row">
+            <span class="dot" style="background:#6b7480"></span>
+            <span class="legend-label">Accueil &amp; orientation</span>
+            <span class="legend-count">126</span>
+            <span class="legend-pct">3,4%</span>
+          </div>
+          <div class="legend-row">
+            <span class="dot" style="background:#3F9C7B"></span>
+            <span class="legend-label">Confirmation de RDV</span>
+            <span class="legend-count">118</span>
+            <span class="legend-pct">3,2%</span>
+          </div>
+          <div class="legend-row">
+            <span class="dot" style="background:#C9A227"></span>
+            <span class="legend-label">Signalement de retard</span>
+            <span class="legend-count">100</span>
+            <span class="legend-pct">2,7%</span>
+          </div>
+          <div class="legend-row">
+            <span class="dot" style="background:#2AA9B8"></span>
+            <span class="legend-label">Numéro en liste blanche</span>
+            <span class="legend-count">1</span>
+            <span class="legend-pct">0,0%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. AUTOMATISATION MODIFICATION / ANNULATION -->
+  <section>
+    <div class="section-head">
+      <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></span>Automatisation — modifications &amp; annulations de RDV</h2>
+      <span class="pill">Vue globale · Cumul juin-août</span>
+    </div>
+    <p class="sub">Part des demandes traitées de bout en bout par Vocca, sans intervention humaine</p>
+    <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Indicateur</th><th>Demandes</th><th>Réalisées en autonomie</th><th class="total">Taux d'automatisation</th></tr></thead>
+      <tbody>
+        <tr><td>Modification de RDV</td><td>252</td><td>39</td><td class="total">15,5%</td></tr>
+        <tr><td>Annulation de RDV</td><td>180</td><td>35</td><td class="total">19,4%</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="sub" style="margin-top:14px;margin-bottom:0;"><strong>Ces taux globaux masquent de fortes disparités entre centres : le Centre du Sommeil de Nantes automatise déjà 45,6% des modifications et 71,4% des annulations, alors que la Clinique du Sommeil de Paris — le plus gros centre en volume — reste quasiment à 0% sur ces deux indicateurs (0,6% et 11,4%).</strong></p>
+    <div class="mockup" style="margin-top:16px;">
+      <div class="mh">🔧 Comment augmenter ces taux dès maintenant</div>
+      <p>Désormais, <strong>2 paramètres distincts</strong> pilotent séparément la prise de RDV d'un côté, et la modification/annulation de l'autre. Il est donc possible de garder la <strong>prise de RDV</strong> en transfert d'appel ou en création de tâche, tout en laissant <strong>l'autonomie à Vocca pour la modification et l'annulation</strong> des RDV existants — deux actions à plus faible risque et à forte valeur d'automatisation.</p>
+      <p style="margin:0;">Activer ce second paramètre sur la Clinique du Sommeil de Paris permettrait de faire progresser ses taux de 15,5% (modification) et 19,4% (annulation) vers un niveau proche de celui déjà observé sur Nantes (45,6% et 71,4%), sans rien changer au fonctionnement actuel de la prise de RDV.</p>
+    </div>
+  </section>
+
+  <!-- 6. TAUX DE TRANSFERT PAR MOIS -->
+  <section>
+    <div class="section-head">
+      <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M8 21H3v-5M21 3l-7.5 7.5M3 21l7.5-7.5"/></svg></span>Taux de transfert par mois</h2>
+      <span class="pill">Vue globale</span>
+    </div>
+    <p class="sub">Pourcentage d'appels transférés parmi les appels traités, mois par mois</p>
+    <div class="bars-list">
+      <div class="bar-item"><div class="bl">Juin 2026</div><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><div class="bv">17,8%</div></div>
+      <div class="bar-item"><div class="bl">Juillet 2026</div><div class="bar-track"><div class="bar-fill" style="width:54.5%"></div></div><div class="bv">9,7%</div></div>
+      <div class="bar-item"><div class="bl">Août 2026</div><div class="bar-track"><div class="bar-fill" style="width:69.7%"></div></div><div class="bv">12,4%</div></div>
+    </div>
+    <p class="sub" style="margin-top:14px;margin-bottom:0;">Le taux de transfert diminue nettement entre juin (17,8%) et juillet (9,7%), avant de remonter légèrement en août (12,4%), pour une moyenne de 14,0% sur la période.</p>
+  </section>
+
+  <!-- 7. POURQUOI LES APPELS N'ABOUTISSENT PAS -->
+  <section class="highlight">
+    <div class="section-head">
+      <h2><span class="icn amber"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg></span>Pourquoi les appels n'aboutissent pas</h2>
+      <span class="pill amber">Juin-Août 2026</span>
+    </div>
+    <p class="sub">Répartition en pourcentage des causes de non-aboutissement d'une demande de rendez-vous (vue globale, hors chiffres bruts)</p>
+    <div class="bars-list">
+      <div class="bar-item"><div class="bl">Demande du patient (création de tâche)</div><div class="bar-track"><div class="bar-fill amber" style="width:100%"></div></div><div class="bv">28,6%</div></div>
+      <div class="bar-item"><div class="bl">Motif configuré en création de tâche</div><div class="bar-track"><div class="bar-fill amber" style="width:73.8%"></div></div><div class="bv">21,1%</div></div>
+      <div class="bar-item"><div class="bl">Créneaux refusés par le patient</div><div class="bar-track"><div class="bar-fill" style="width:23.1%"></div></div><div class="bv">6,6%</div></div>
+      <div class="bar-item"><div class="bl">Aucune disponibilité renseignée</div><div class="bar-track"><div class="bar-fill" style="width:18.9%"></div></div><div class="bv">5,4%</div></div>
+      <div class="bar-item"><div class="bl">Restriction d'âge (clinique)</div><div class="bar-track"><div class="bar-fill" style="width:10.5%"></div></div><div class="bv">3,0%</div></div>
+    </div>
+    <p class="sub" style="margin-top:16px;margin-bottom:0;"><strong>Les demandes explicites du patient à être recontacté (28,6%) et les motifs configurés en création de tâche (21,1%) sont les deux premières causes de non-aboutissement. À noter : l'abandon précoce de l'appel (raccrochage avant traitement) représente à lui seul 29,4% de l'ensemble des causes recensées, davantage que chacune des causes ci-dessus — un point de vigilance sur la fluidité de la prise en charge initiale.</strong></p>
+  </section>
+
+  <!-- 8. FOCUS PAR CENTRE -->
+  <section>
+    <div class="section-head">
+      <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg></span>Focus par centre</h2>
+      <span class="pill">Vue par centre · Cumul juin-août</span>
+    </div>
+    <p class="sub">Comparaison des 3 centres HAPNI sur la période</p>
+    <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Centre</th><th>Appels traités</th><th>Demandes RDV</th><th>RDV autonomie</th><th>Taux auto.</th><th>Taux transfert</th><th class="total">CSAT</th></tr></thead>
+      <tbody>
+        <tr><td>Centre du Sommeil de Nantes</td><td>777</td><td>129</td><td>32</td><td>55,9%</td><td>4,1%</td><td class="total">4,01</td></tr>
+        <tr><td>Clinique du Sommeil de Paris</td><td>2 775</td><td>388</td><td>20</td><td>56,3%</td><td>17,0%</td><td class="total">4,21</td></tr>
+        <tr><td>Institut du sommeil Paris</td><td>113</td><td>109</td><td>26</td><td>23,9%</td><td>8,0%</td><td class="total">3,86</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="sub" style="margin-top:14px;margin-bottom:0;">La Clinique du Sommeil de Paris concentre 75,7% des appels du groupe. L'Institut du sommeil Paris affiche le taux d'automatisation le plus bas (23,9%) mais reste un petit volume.</p>
+  </section>
+
+  <!-- 9. PROCHAINES ETAPES -->
+  <section class="highlight">
+    <div class="section-head">
+      <h2><span class="icn amber"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>Prochaines étapes ?</h2>
+      <span class="pill amber">À discuter</span>
+    </div>
+    <p class="sub">Deux leviers concrets pour augmenter le taux d'automatisation d'HAPNI dès maintenant, à volume d'appels constant.</p>
+    <div class="two-col">
+      <div class="reco-block">
+        <div class="rel">1 · Configuration</div>
+        <h4>Ouvrir davantage de motifs à l'autonomie Vocca</h4>
+        <p>Seuls 8 motifs sur 52 (15,4%) sont aujourd'hui ouverts à la gestion en autonomie, contre 24 (46,2%) fermés en création de tâche. Revoir cette répartition motif par motif est le principal levier pour augmenter le taux d'automatisation global au-delà de 55,2%.</p>
+      </div>
+      <div class="reco-block">
+        <div class="rel">2 · Paramétrage</div>
+        <h4>Activer l'autonomie modification/annulation sur la Clinique du Sommeil de Paris</h4>
+        <p>Grâce aux 2 paramètres désormais disponibles, il est possible d'activer l'autonomie Vocca sur la modification et l'annulation de RDV sans toucher à la prise de RDV. Le centre de Nantes le fait déjà avec succès (45,6% / 71,4%) ; l'appliquer à la Clinique de Paris, plus gros centre du groupe, aurait le plus fort impact sur les chiffres consolidés.</p>
+      </div>
+    </div>
+  </section>
+
+  </div>
+
+  <!-- ============ PANEL NANTES ============ -->
+  <div class="panel" id="panel-nantes">
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span>Indicateurs clés — Nantes</h2>
+        <span class="pill">Juin-Août 2026</span>
+      </div>
+      <p class="sub">Centre du Sommeil de Nantes — cumul juin + juillet + août</p>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="label">Taux d'automatisation<br>(sans humain, sans transfert, sans tâche)</div>
+          <div class="value">55,9%</div>
+          <div class="foot">Sur 777 appels traités</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">CSAT patients<br>(note sur 5)</div>
+          <div class="value green">4,01</div>
+          <div class="foot">95 répondants sur la période</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Nombre d'appels traités</div>
+          <div class="value small">777</div>
+          <div class="foot">Cumul juin + juillet + août</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Demandes de rendez-vous</div>
+          <div class="value small">129</div>
+          <div class="foot">16,6% des appels traités</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">RDV pris en autonomie par Vocca</div>
+          <div class="value small">32</div>
+          <div class="foot">Cumul sur la période</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">RDV pris hors horaire d'ouverture</div>
+          <div class="value small">26</div>
+          <div class="foot">Cumul sur la période</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Tâches créées</div>
+          <div class="value small">311</div>
+          <div class="foot">Cumul sur la période</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Appels transférés</div>
+          <div class="value small">32</div>
+          <div class="foot">4,1% des appels traités</div>
+        </div>
+      </div>
+      <p class="sub" style="margin-top:16px;margin-bottom:0;"><strong>Le taux d'automatisation progresse régulièrement sur les trois mois (52,4% → 58,6% → 60,7%).</strong></p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>Configuration actuelle</h2>
+        <span class="pill">Nantes</span>
+      </div>
+      <p class="sub">Paramétrage des motifs de prise en charge, stable sur les trois mois analysés</p>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th class="total">Valeur</th></tr></thead>
+        <tbody>
+          <tr><td>Nombre de motifs configurés</td><td class="total">5</td></tr>
+          <tr><td>Ouverts à l'autonomie Vocca</td><td class="total">3 <span class="pct">(60,0%)</span></td></tr>
+          <tr><td>Fermés → création de tâche</td><td class="total">2 <span class="pct">(40,0%)</span></td></tr>
+          <tr><td>Transférés secrétariat</td><td class="total">0 <span class="pct">(0,0%)</span></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">3 des 5 motifs configurés (60,0%) sont déjà ouverts à l'autonomie Vocca, contre 2 (40,0%) fermés en création de tâche — une configuration déjà largement ouverte, cohérente avec le taux d'automatisation du centre (55,9%).</p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Évolution mensuelle</h2>
+        <span class="pill">Juin vs Juillet vs Août</span>
+      </div>
+      <p class="sub">Comparaison des indicateurs clés mois par mois</p>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th>Juin 2026</th><th>Juillet 2026</th><th>Août 2026</th><th class="total">Total</th></tr></thead>
+        <tbody>
+          <tr><td>Appels traités</td><td>368</td><td>353</td><td>56</td><td class="total">777</td></tr>
+          <tr><td>Demandes de rendez-vous</td><td>72</td><td>46</td><td>11</td><td class="total">129</td></tr>
+          <tr><td>Taux d'automatisation</td><td>52,4%</td><td>58,6%</td><td>60,7%</td><td class="total">55,9%</td></tr>
+          <tr><td>RDV pris en autonomie</td><td>15</td><td>12</td><td>5</td><td class="total">32</td></tr>
+          <tr><td>RDV hors horaire d'ouverture</td><td>18</td><td>7</td><td>1</td><td class="total">26</td></tr>
+          <tr><td>Tâches créées</td><td>162</td><td>130</td><td>19</td><td class="total">311</td></tr>
+          <tr><td>Appels transférés</td><td>13</td><td>16</td><td>3</td><td class="total">32</td></tr>
+          <tr><td>Taux de transfert</td><td>3,5%</td><td>4,5%</td><td>5,4%</td><td class="total">4,1%</td></tr>
+          <tr class="subtle"><td>CSAT patients (note sur 5)</td><td>4,04</td><td>3,89</td><td>4,38</td><td class="total">4,01</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">⚠️ Le volume d'août est nettement plus faible que juin et juillet (période probablement incomplète à la date d'extraction) : ces chiffres ne doivent pas être comparés directement aux deux mois précédents.</p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>Répartition des appels</h2>
+      </div>
+      <p class="sub">Motifs d'appel sur l'ensemble des 777 appels traités (cumul juin-août)</p>
+      <div class="repartition-card">
+        <div class="repartition-grid">
+          <div class="donut-wrap">
+            <div class="donut" style="background:conic-gradient(from 0deg,
+                #5B8AC7 0% 32.9%,
+                #D98A3D 32.9% 59.8%,
+                #3568F6 59.8% 76.4%,
+                #B23A48 76.4% 86.6%,
+                #3F9C7B 86.6% 90.3%,
+                #0B355F 90.3% 93.1%,
+                #6b7480 93.1% 95.8%,
+                #C9A227 95.8% 97.8%,
+                #8E6FB3 97.8% 99.9%,
+                #2AA9B8 99.9% 100%);">
+              <div class="donut-hole">
+                <div class="donut-total">777</div>
+                <div class="donut-label">appels</div>
+              </div>
+            </div>
+          </div>
+          <div class="legend-list">
+            <div class="legend-row"><span class="dot" style="background:#5B8AC7"></span><span class="legend-label">Demande d'information générale</span><span class="legend-count">256</span><span class="legend-pct">32,9%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#D98A3D"></span><span class="legend-label">Demande d'information spécifique</span><span class="legend-count">209</span><span class="legend-pct">26,9%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#3568F6"></span><span class="legend-label">Prise de rendez-vous</span><span class="legend-count">129</span><span class="legend-pct">16,6%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#B23A48"></span><span class="legend-label">Déplacement de RDV</span><span class="legend-count">79</span><span class="legend-pct">10,2%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#3F9C7B"></span><span class="legend-label">Confirmation de RDV</span><span class="legend-count">29</span><span class="legend-pct">3,7%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#0B355F"></span><span class="legend-label">Annulation de RDV</span><span class="legend-count">21</span><span class="legend-pct">2,7%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#6b7480"></span><span class="legend-label">Accueil &amp; orientation</span><span class="legend-count">21</span><span class="legend-pct">2,7%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#C9A227"></span><span class="legend-label">Signalement de retard</span><span class="legend-count">16</span><span class="legend-pct">2,1%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#8E6FB3"></span><span class="legend-label">Mise en relation secrétariat</span><span class="legend-count">16</span><span class="legend-pct">2,1%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#2AA9B8"></span><span class="legend-label">Numéro en liste blanche</span><span class="legend-count">1</span><span class="legend-pct">0,1%</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">Les demandes d'information (générale et spécifique) représentent près de 60% des appels sur Nantes, largement devant la prise de rendez-vous (16,6%).</p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></span>Automatisation — modifications &amp; annulations de RDV</h2>
+        <span class="pill">Nantes · Cumul juin-août</span>
+      </div>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th>Demandes</th><th>Réalisées en autonomie</th><th class="total">Taux d'automatisation</th></tr></thead>
+        <tbody>
+          <tr><td>Modification de RDV</td><td>79</td><td>36</td><td class="total">45,6%</td></tr>
+          <tr><td>Annulation de RDV</td><td>21</td><td>15</td><td class="total">71,4%</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="mockup" style="margin-top:16px;">
+        <div class="mh">🔧 Comment augmenter ces taux</div>
+        <p>Désormais, <strong>2 paramètres distincts</strong> pilotent séparément la prise de RDV d'un côté, et la modification/annulation de l'autre. Il est possible de garder la <strong>prise de RDV</strong> en transfert d'appel ou en création de tâche, tout en laissant <strong>l'autonomie à Vocca pour la modification et l'annulation</strong> des RDV existants.</p>
+      </div>
+    </section>
+
+    <section class="highlight">
+      <div class="section-head">
+        <h2><span class="icn amber"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg></span>Pourquoi les appels n'aboutissent pas</h2>
+        <span class="pill amber">Nantes · Cumul juin-août</span>
+      </div>
+      <div class="bars-list">
+        <div class="bar-item"><div class="bl">Demande du patient (création de tâche)</div><div class="bar-track"><div class="bar-fill amber" style="width:100%"></div></div><div class="bv">52,1%</div></div>
+        <div class="bar-item"><div class="bl">Créneaux refusés par le patient</div><div class="bar-track"><div class="bar-fill" style="width:18.4%"></div></div><div class="bv">9,6%</div></div>
+        <div class="bar-item"><div class="bl">Motif configuré en création de tâche</div><div class="bar-track"><div class="bar-fill" style="width:14.2%"></div></div><div class="bv">7,4%</div></div>
+        <div class="bar-item"><div class="bl">Aucune disponibilité renseignée</div><div class="bar-track"><div class="bar-fill" style="width:10.2%"></div></div><div class="bv">5,3%</div></div>
+      </div>
+      <p class="sub" style="margin-top:16px;margin-bottom:0;"><strong>Les demandes explicites du patient à être recontacté (52,1%) dominent très largement les causes de non-aboutissement sur Nantes, loin devant les créneaux refusés (9,6%) et les motifs configurés en création de tâche (7,4%).</strong></p>
+    </section>
+
+  </div>
+
+  <!-- ============ PANEL CLINIQUE DU SOMMEIL DE PARIS ============ -->
+  <div class="panel" id="panel-clinique">
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span>Indicateurs clés — Clinique du Sommeil de Paris</h2>
+        <span class="pill">Juin-Août 2026</span>
+      </div>
+      <p class="sub">Clinique du Sommeil de Paris — cumul juin + juillet + août</p>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="label">Taux d'automatisation<br>(sans humain, sans transfert, sans tâche)</div>
+          <div class="value">56,3%</div>
+          <div class="foot">Sur 2 775 appels traités</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">CSAT patients<br>(note sur 5)</div>
+          <div class="value green">4,21</div>
+          <div class="foot">155 répondants sur la période</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Nombre d'appels traités</div>
+          <div class="value small">2 775</div>
+          <div class="foot">Cumul juin + juillet + août</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Demandes de rendez-vous</div>
+          <div class="value small">388</div>
+          <div class="foot">14,0% des appels traités</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">RDV pris en autonomie par Vocca</div>
+          <div class="value small">20</div>
+          <div class="foot">Cumul sur la période</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">RDV pris hors horaire d'ouverture</div>
+          <div class="value small">7</div>
+          <div class="foot">Cumul sur la période</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Tâches créées</div>
+          <div class="value small">740</div>
+          <div class="foot">Cumul sur la période</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Appels transférés</div>
+          <div class="value small">473</div>
+          <div class="foot">17,0% des appels traités</div>
+        </div>
+      </div>
+      <p class="sub" style="margin-top:16px;margin-bottom:0;"><strong>Le taux d'automatisation progresse nettement entre juin et juillet (50,0% → 62,7%) puis se stabilise en août (62,2%), porté par la baisse du taux de transfert (21,8% → 11,6% → 14,1%).</strong></p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>Configuration actuelle</h2>
+        <span class="pill">Clinique du Sommeil de Paris</span>
+      </div>
+      <p class="sub">Paramétrage des motifs de prise en charge, stable sur les trois mois analysés</p>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th class="total">Valeur</th></tr></thead>
+        <tbody>
+          <tr><td>Nombre de motifs configurés</td><td class="total">35</td></tr>
+          <tr><td>Ouverts à l'autonomie Vocca</td><td class="total">2 <span class="pct">(5,7%)</span></td></tr>
+          <tr><td>Fermés → création de tâche</td><td class="total">13 <span class="pct">(37,1%)</span></td></tr>
+          <tr><td>Transférés secrétariat</td><td class="total">0 <span class="pct">(0,0%)</span></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">Seuls 5,7% des motifs sont ouverts à l'autonomie Vocca — la plus faible proportion des trois centres HAPNI, malgré un taux d'automatisation global déjà solide (56,3%) porté surtout par la baisse du taux de transfert.</p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Évolution mensuelle</h2>
+        <span class="pill">Juin vs Juillet vs Août</span>
+      </div>
+      <p class="sub">Comparaison des indicateurs clés mois par mois</p>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th>Juin 2026</th><th>Juillet 2026</th><th>Août 2026</th><th class="total">Total</th></tr></thead>
+        <tbody>
+          <tr><td>Appels traités</td><td>1 387</td><td>1 041</td><td>347</td><td class="total">2 775</td></tr>
+          <tr><td>Demandes de rendez-vous</td><td>202</td><td>144</td><td>42</td><td class="total">388</td></tr>
+          <tr><td>Taux d'automatisation</td><td>50,0%</td><td>62,7%</td><td>62,2%</td><td class="total">56,3%</td></tr>
+          <tr><td>RDV pris en autonomie</td><td>18</td><td>2</td><td>0</td><td class="total">20</td></tr>
+          <tr><td>RDV hors horaire d'ouverture</td><td>7</td><td>0</td><td>0</td><td class="total">7</td></tr>
+          <tr><td>Tâches créées</td><td>391</td><td>267</td><td>82</td><td class="total">740</td></tr>
+          <tr><td>Appels transférés</td><td>303</td><td>121</td><td>49</td><td class="total">473</td></tr>
+          <tr><td>Taux de transfert</td><td>21,8%</td><td>11,6%</td><td>14,1%</td><td class="total">17,0%</td></tr>
+          <tr class="subtle"><td>CSAT patients (note sur 5)</td><td>4,24</td><td>4,23</td><td>3,83</td><td class="total">4,21</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">⚠️ Le volume d'août est nettement plus faible que juin et juillet (période probablement incomplète à la date d'extraction) : ces chiffres ne doivent pas être comparés directement aux deux mois précédents.</p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>Répartition des appels</h2>
+      </div>
+      <p class="sub">Motifs d'appel sur l'ensemble des 2 775 appels traités (cumul juin-août)</p>
+      <div class="repartition-card">
+        <div class="repartition-grid">
+          <div class="donut-wrap">
+            <div class="donut" style="background:conic-gradient(from 0deg,
+                #D98A3D 0% 32.8%,
+                #5B8AC7 32.8% 58.9%,
+                #3568F6 58.9% 72.9%,
+                #B23A48 72.9% 79.1%,
+                #0B355F 79.1% 84.8%,
+                #8E6FB3 84.8% 90.0%,
+                #6b7480 90.0% 93.8%,
+                #3F9C7B 93.8% 97.0%,
+                #C9A227 97.0% 100%,
+                #2AA9B8 100% 100%);">
+              <div class="donut-hole">
+                <div class="donut-total">2 775</div>
+                <div class="donut-label">appels</div>
+              </div>
+            </div>
+          </div>
+          <div class="legend-list">
+            <div class="legend-row"><span class="dot" style="background:#D98A3D"></span><span class="legend-label">Demande d'information spécifique</span><span class="legend-count">911</span><span class="legend-pct">32,8%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#5B8AC7"></span><span class="legend-label">Demande d'information générale</span><span class="legend-count">724</span><span class="legend-pct">26,1%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#3568F6"></span><span class="legend-label">Prise de rendez-vous</span><span class="legend-count">388</span><span class="legend-pct">14,0%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#B23A48"></span><span class="legend-label">Déplacement de RDV</span><span class="legend-count">172</span><span class="legend-pct">6,2%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#0B355F"></span><span class="legend-label">Annulation de RDV</span><span class="legend-count">158</span><span class="legend-pct">5,7%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#8E6FB3"></span><span class="legend-label">Mise en relation secrétariat</span><span class="legend-count">144</span><span class="legend-pct">5,2%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#6b7480"></span><span class="legend-label">Accueil &amp; orientation</span><span class="legend-count">105</span><span class="legend-pct">3,8%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#3F9C7B"></span><span class="legend-label">Confirmation de RDV</span><span class="legend-count">89</span><span class="legend-pct">3,2%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#C9A227"></span><span class="legend-label">Signalement de retard</span><span class="legend-count">84</span><span class="legend-pct">3,0%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#2AA9B8"></span><span class="legend-label">Numéro en liste blanche</span><span class="legend-count">0</span><span class="legend-pct">0,0%</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">Comme à Nantes, les demandes d'information (générale et spécifique) dominent les appels (58,9% au total), largement devant la prise de rendez-vous (14,0%).</p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></span>Automatisation — modifications &amp; annulations de RDV</h2>
+        <span class="pill">Clinique du Sommeil de Paris · Cumul juin-août</span>
+      </div>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th>Demandes</th><th>Réalisées en autonomie</th><th class="total">Taux d'automatisation</th></tr></thead>
+        <tbody>
+          <tr><td>Modification de RDV</td><td>172</td><td>1</td><td class="total">0,6%</td></tr>
+          <tr><td>Annulation de RDV</td><td>158</td><td>18</td><td class="total">11,4%</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">Ces deux taux sont très bas, à comparer aux 45,6% (modification) et 71,4% (annulation) observés à Nantes — cohérent avec la faible part de motifs ouverts à l'autonomie Vocca (5,7%) identifiée en Configuration actuelle.</p>
+      <div class="mockup" style="margin-top:16px;">
+        <div class="mh">🔧 Comment augmenter ces taux</div>
+        <p>Désormais, <strong>2 paramètres distincts</strong> pilotent séparément la prise de RDV d'un côté, et la modification/annulation de l'autre. Il est possible de garder la <strong>prise de RDV</strong> en transfert d'appel ou en création de tâche, tout en laissant <strong>l'autonomie à Vocca pour la modification et l'annulation</strong> des RDV existants.</p>
+      </div>
+    </section>
+
+    <section class="highlight">
+      <div class="section-head">
+        <h2><span class="icn amber"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg></span>Pourquoi les appels n'aboutissent pas</h2>
+        <span class="pill amber">Clinique du Sommeil de Paris · Cumul juin-août</span>
+      </div>
+      <div class="bars-list">
+        <div class="bar-item"><div class="bl">Motif configuré en création de tâche</div><div class="bar-track"><div class="bar-fill amber" style="width:100%"></div></div><div class="bv">28,9%</div></div>
+        <div class="bar-item"><div class="bl">Demande du patient (création de tâche)</div><div class="bar-track"><div class="bar-fill amber" style="width:83.0%"></div></div><div class="bv">24,0%</div></div>
+        <div class="bar-item"><div class="bl">Restriction d'âge (clinique)</div><div class="bar-track"><div class="bar-fill" style="width:15.9%"></div></div><div class="bv">4,6%</div></div>
+        <div class="bar-item"><div class="bl">Créneaux refusés par le patient</div><div class="bar-track"><div class="bar-fill" style="width:11.8%"></div></div><div class="bv">3,4%</div></div>
+      </div>
+      <p class="sub" style="margin-top:16px;margin-bottom:0;"><strong>Le motif configuré en création de tâche (28,9%) et les demandes explicites du patient à être recontacté (24,0%) sont les deux premières causes de non-aboutissement.</strong></p>
+    </section>
+
+  </div>
+
+  <!-- ============ PANEL INSTITUT DU SOMMEIL DE PARIS ============ -->
+  <div class="panel" id="panel-institut">
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span>Indicateurs clés — Institut du Sommeil de Paris</h2>
+        <span class="pill">Juin-Août 2026</span>
+      </div>
+      <p class="sub">Institut du sommeil Paris — cumul juin + juillet + août</p>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="label">Taux d'automatisation<br>(sans humain, sans transfert, sans tâche)</div>
+          <div class="value">23,9%</div>
+          <div class="foot">Sur 113 appels traités</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">CSAT patients<br>(note sur 5)</div>
+          <div class="value green">3,86</div>
+          <div class="foot">21 répondants sur la période</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Nombre d'appels traités</div>
+          <div class="value small">113</div>
+          <div class="foot">Cumul juin + juillet + août</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Demandes de rendez-vous</div>
+          <div class="value small">109</div>
+          <div class="foot">96,5% des appels traités</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">RDV pris en autonomie par Vocca</div>
+          <div class="value small">26</div>
+          <div class="foot">Cumul sur la période</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">RDV pris hors horaire d'ouverture</div>
+          <div class="value small">6</div>
+          <div class="foot">Cumul sur la période</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Tâches créées</div>
+          <div class="value small">77</div>
+          <div class="foot">Cumul sur la période</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Appels transférés</div>
+          <div class="value small">9</div>
+          <div class="foot">8,0% des appels traités</div>
+        </div>
+      </div>
+      <p class="sub" style="margin-top:16px;margin-bottom:0;"><strong>Le taux d'automatisation chute fortement en juillet (0%) avant de rester très bas en août (6,7%), loin du niveau de juin (51,0%) — un point à investiguer avec le centre, sur un volume qui reste toutefois très faible (15 à 51 appels par mois).</strong></p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>Configuration actuelle</h2>
+        <span class="pill">Institut du Sommeil de Paris</span>
+      </div>
+      <p class="sub">Paramétrage des motifs de prise en charge, stable sur les trois mois analysés</p>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th class="total">Valeur</th></tr></thead>
+        <tbody>
+          <tr><td>Nombre de motifs configurés</td><td class="total">12</td></tr>
+          <tr><td>Ouverts à l'autonomie Vocca</td><td class="total">3 <span class="pct">(25,0%)</span></td></tr>
+          <tr><td>Fermés → création de tâche</td><td class="total">9 <span class="pct">(75,0%)</span></td></tr>
+          <tr><td>Transférés secrétariat</td><td class="total">0 <span class="pct">(0,0%)</span></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">Trois quarts des motifs (75,0%) sont fermés en création de tâche — la proportion la plus élevée des trois centres HAPNI, cohérente avec le faible taux d'automatisation observé (23,9%).</p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Évolution mensuelle</h2>
+        <span class="pill">Juin vs Juillet vs Août</span>
+      </div>
+      <p class="sub">Comparaison des indicateurs clés mois par mois</p>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th>Juin 2026</th><th>Juillet 2026</th><th>Août 2026</th><th class="total">Total</th></tr></thead>
+        <tbody>
+          <tr><td>Appels traités</td><td>51</td><td>47</td><td>15</td><td class="total">113</td></tr>
+          <tr><td>Demandes de rendez-vous</td><td>47</td><td>47</td><td>15</td><td class="total">109</td></tr>
+          <tr><td>Taux d'automatisation</td><td>51,0%</td><td>0,0%</td><td>6,7%</td><td class="total">23,9%</td></tr>
+          <tr><td>RDV pris en autonomie</td><td>13</td><td>8</td><td>5</td><td class="total">26</td></tr>
+          <tr><td>RDV hors horaire d'ouverture</td><td>3</td><td>1</td><td>2</td><td class="total">6</td></tr>
+          <tr><td>Tâches créées</td><td>19</td><td>44</td><td>14</td><td class="total">77</td></tr>
+          <tr><td>Appels transférés</td><td>6</td><td>3</td><td>0</td><td class="total">9</td></tr>
+          <tr><td>Taux de transfert</td><td>11,8%</td><td>6,4%</td><td>0,0%</td><td class="total">8,0%</td></tr>
+          <tr class="subtle"><td>CSAT patients (note sur 5)</td><td>4,09</td><td>3,00</td><td>4,50</td><td class="total">3,86</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">⚠️ Les volumes mensuels sont très faibles (15 à 51 appels) : ces taux doivent être lus avec prudence, chaque appel pesant fortement dans le pourcentage.</p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>Répartition des appels</h2>
+      </div>
+      <p class="sub">Motifs d'appel sur l'ensemble des 113 appels traités (cumul juin-août)</p>
+      <div class="repartition-card">
+        <div class="repartition-grid">
+          <div class="donut-wrap">
+            <div class="donut" style="background:conic-gradient(from 0deg,
+                #3568F6 0% 96.5%,
+                #5B8AC7 96.5% 98.2%,
+                #0B355F 98.2% 99.1%,
+                #B23A48 99.1% 100%,
+                #C9A227 100% 100%,
+                #3F9C7B 100% 100%,
+                #6b7480 100% 100%,
+                #D98A3D 100% 100%,
+                #8E6FB3 100% 100%,
+                #2AA9B8 100% 100%);">
+              <div class="donut-hole">
+                <div class="donut-total">113</div>
+                <div class="donut-label">appels</div>
+              </div>
+            </div>
+          </div>
+          <div class="legend-list">
+            <div class="legend-row"><span class="dot" style="background:#3568F6"></span><span class="legend-label">Prise de rendez-vous</span><span class="legend-count">109</span><span class="legend-pct">96,5%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#5B8AC7"></span><span class="legend-label">Demande d'information générale</span><span class="legend-count">2</span><span class="legend-pct">1,8%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#0B355F"></span><span class="legend-label">Annulation de RDV</span><span class="legend-count">1</span><span class="legend-pct">0,9%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#B23A48"></span><span class="legend-label">Déplacement de RDV</span><span class="legend-count">1</span><span class="legend-pct">0,9%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#C9A227"></span><span class="legend-label">Signalement de retard</span><span class="legend-count">0</span><span class="legend-pct">0,0%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#3F9C7B"></span><span class="legend-label">Confirmation de RDV</span><span class="legend-count">0</span><span class="legend-pct">0,0%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#6b7480"></span><span class="legend-label">Accueil &amp; orientation</span><span class="legend-count">0</span><span class="legend-pct">0,0%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#D98A3D"></span><span class="legend-label">Demande d'information spécifique</span><span class="legend-count">0</span><span class="legend-pct">0,0%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#8E6FB3"></span><span class="legend-label">Mise en relation secrétariat</span><span class="legend-count">0</span><span class="legend-pct">0,0%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#2AA9B8"></span><span class="legend-label">Numéro en liste blanche</span><span class="legend-count">0</span><span class="legend-pct">0,0%</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">Profil très différent des autres centres HAPNI : 96,5% des appels sur l'Institut du Sommeil de Paris sont des prises de rendez-vous, avec quasiment aucune demande d'information.</p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></span>Automatisation — modifications &amp; annulations de RDV</h2>
+        <span class="pill">Institut du Sommeil de Paris · Cumul juin-août</span>
+      </div>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th>Demandes</th><th>Réalisées en autonomie</th><th class="total">Taux d'automatisation</th></tr></thead>
+        <tbody>
+          <tr class="subtle"><td>Modification de RDV</td><td>1</td><td>2</td><td class="total">—*</td></tr>
+          <tr class="subtle"><td>Annulation de RDV</td><td>1</td><td>2</td><td class="total">—*</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">*Volumes trop faibles pour être significatifs (1 seule demande sur la période dans chaque cas) : les taux ne sont pas affichés pour éviter une lecture trompeuse.</p>
+      <div class="mockup" style="margin-top:16px;">
+        <div class="mh">🔧 Comment augmenter ces taux</div>
+        <p>Désormais, <strong>2 paramètres distincts</strong> pilotent séparément la prise de RDV d'un côté, et la modification/annulation de l'autre. Il est possible de garder la <strong>prise de RDV</strong> en transfert d'appel ou en création de tâche, tout en laissant <strong>l'autonomie à Vocca pour la modification et l'annulation</strong> des RDV existants.</p>
+      </div>
+    </section>
+
+    <section class="highlight">
+      <div class="section-head">
+        <h2><span class="icn amber"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg></span>Pourquoi les appels n'aboutissent pas</h2>
+        <span class="pill amber">Institut du Sommeil de Paris · Cumul juin-août</span>
+      </div>
+      <div class="bars-list">
+        <div class="bar-item"><div class="bl">Aucune disponibilité renseignée</div><div class="bar-track"><div class="bar-fill amber" style="width:100%"></div></div><div class="bv">25,0%</div></div>
+        <div class="bar-item"><div class="bl">Demande du patient (création de tâche)</div><div class="bar-track"><div class="bar-fill amber" style="width:80.8%"></div></div><div class="bv">20,2%</div></div>
+        <div class="bar-item"><div class="bl">Créneaux refusés par le patient</div><div class="bar-track"><div class="bar-fill" style="width:62.0%"></div></div><div class="bv">15,5%</div></div>
+        <div class="bar-item"><div class="bl">Pas de disponibilité du médecin habituel</div><div class="bar-track"><div class="bar-fill" style="width:42.8%"></div></div><div class="bv">10,7%</div></div>
+      </div>
+      <p class="sub" style="margin-top:16px;margin-bottom:0;"><strong>L'absence de disponibilité renseignée (25,0%) est la première cause de non-aboutissement, devant les demandes explicites du patient à être recontacté (20,2%) — sur un volume de causes qui reste faible (84 au total).</strong></p>
+    </section>
+
+  </div>
+
+  <footer>Rapport généré le 28 août 2026 — données Vocca, HAPNI (3 centres : Centre du Sommeil de Nantes, Clinique du Sommeil de Paris, Institut du sommeil Paris), Juin → Août 2026.</footer>
+</div>
+
+<script>
+function showTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+  document.getElementById('panel-' + id).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
